@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Productivity Dashboard</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:'Poppins',sans-serif;
+}
+
+body{
+    min-height:100vh;
+    background:linear-gradient(-45deg,#667eea,#764ba2,#ff758c,#42e695);
+    background-size:400% 400%;
+    animation:gradient 12s ease infinite;
+    padding:30px;
+    color:white;
+}
+
+@keyframes gradient{
+    0%{background-position:0% 50%;}
+    50%{background-position:100% 50%;}
+    100%{background-position:0% 50%;}
+}
+
+.container{
+    max-width:1200px;
+    margin:auto;
+}
+
+h1{
+    text-align:center;
+    margin-bottom:25px;
+}
+
+.section{
+    background:rgba(255,255,255,0.15);
+    backdrop-filter:blur(15px);
+    border-radius:20px;
+    padding:20px;
+    margin-bottom:25px;
+}
+
+/* INPUT SECTION */
+
+.input-grid{
+    display:grid;
+    grid-template-columns:2fr 1fr 1fr 1fr 1fr auto;
+    gap:10px;
+    margin-bottom:15px;
+}
+
+input,select,button{
+    padding:8px;
+    border-radius:8px;
+    border:none;
+}
+
+button{
+    background:white;
+    color:#764ba2;
+    font-weight:600;
+    cursor:pointer;
+}
+
+/* TASK LIST */
+
+ul{list-style:none;}
+
+li{
+    background:rgba(255,255,255,0.25);
+    margin-bottom:8px;
+    padding:10px;
+    border-radius:10px;
+    display:flex;
+    justify-content:space-between;
+}
+
+.completed{
+    text-decoration:line-through;
+    opacity:0.6;
+}
+
+/* CALENDAR */
+
+.calendar{
+    display:grid;
+    grid-template-columns:repeat(7,1fr);
+    gap:8px;
+    margin-top:15px;
+}
+
+.day{
+    padding:12px;
+    background:rgba(255,255,255,0.25);
+    border-radius:10px;
+    text-align:center;
+    cursor:pointer;
+}
+
+.day:hover{
+    background:rgba(255,255,255,0.4);
+}
+
+.today{
+    border:2px solid yellow;
+}
+
+/* ANALYTICS */
+
+.analytics{
+    display:flex;
+    justify-content:space-around;
+    text-align:center;
+}
+
+.stat{
+    font-size:18px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>✨ Productivity Dashboard</h1>
+
+<!-- TASK SECTION -->
+<div class="section">
+<h2>Add Task</h2>
+
+<div class="input-grid">
+<input type="text" id="taskInput" placeholder="Task">
+<input type="date" id="taskDate">
+<input type="time" id="startTime">
+<input type="time" id="endTime">
+<select id="priority">
+<option value="High">High</option>
+<option value="Medium" selected>Medium</option>
+<option value="Low">Low</option>
+</select>
+<button onclick="addTask()">Add</button>
+</div>
+
+<ul id="taskList"></ul>
+</div>
+
+<!-- CALENDAR SECTION -->
+<div class="section">
+<h2>Calendar View</h2>
+<div class="calendar" id="calendar"></div>
+</div>
+
+<!-- WEEKLY ANALYTICS -->
+<div class="section">
+<h2>Weekly Analysis</h2>
+<div class="analytics">
+<div class="stat">
+<div id="weeklyTotal">0</div>
+<small>Total Tasks</small>
+</div>
+<div class="stat">
+<div id="weeklyCompleted">0</div>
+<small>Completed</small>
+</div>
+<div class="stat">
+<div id="weeklyPercent">0%</div>
+<small>Completion Rate</small>
+</div>
+</div>
+</div>
+
+</div>
+
+<script>
+
+let tasks = JSON.parse(localStorage.getItem("dashboardTasks")) || [];
+const today = new Date();
+
+function save(){
+    localStorage.setItem("dashboardTasks",JSON.stringify(tasks));
+}
+
+/* ADD TASK */
+function addTask(){
+    const text=document.getElementById("taskInput").value;
+    const date=document.getElementById("taskDate").value;
+    const start=document.getElementById("startTime").value;
+    const end=document.getElementById("endTime").value;
+    const priority=document.getElementById("priority").value;
+
+    if(text===""||date==="") return;
+
+    tasks.push({text,date,start,end,priority,completed:false});
+    document.getElementById("taskInput").value="";
+    renderTasks();
+    save();
+}
+
+/* RENDER TASKS */
+function renderTasks(selectedDate){
+    const list=document.getElementById("taskList");
+    list.innerHTML="";
+    const showDate=selectedDate || today.toISOString().split("T")[0];
+
+    tasks.filter(t=>t.date===showDate)
+    .forEach((task,index)=>{
+        const li=document.createElement("li");
+        if(task.completed) li.classList.add("completed");
+
+        li.innerHTML=`${task.text} (${task.start}-${task.end}) 
+        <button onclick="toggleTask(${index})">✔</button>`;
+        list.appendChild(li);
+    });
+
+    updateWeeklyStats();
+}
+
+/* TOGGLE */
+function toggleTask(index){
+    tasks[index].completed=!tasks[index].completed;
+    save();
+    renderTasks();
+}
+
+/* CALENDAR */
+function renderCalendar(){
+    const cal=document.getElementById("calendar");
+    cal.innerHTML="";
+    const year=today.getFullYear();
+    const month=today.getMonth();
+    const days=new Date(year,month+1,0).getDate();
+
+    for(let d=1; d<=days; d++){
+        const dateStr=`${year}-${String(month+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+        const div=document.createElement("div");
+        div.className="day";
+        div.textContent=d;
+
+        if(d===today.getDate()) div.classList.add("today");
+
+        div.onclick=()=>renderTasks(dateStr);
+        cal.appendChild(div);
+    }
+}
+
+/* WEEKLY STATS */
+function updateWeeklyStats(){
+    const now=new Date();
+    const startWeek=new Date(now.setDate(now.getDate()-now.getDay()));
+    const endWeek=new Date(startWeek);
+    endWeek.setDate(startWeek.getDate()+6);
+
+    const weekly=tasks.filter(t=>{
+        const td=new Date(t.date);
+        return td>=startWeek && td<=endWeek;
+    });
+
+    const completed=weekly.filter(t=>t.completed);
+
+    document.getElementById("weeklyTotal").textContent=weekly.length;
+    document.getElementById("weeklyCompleted").textContent=completed.length;
+    const percent=weekly.length===0?0:
+        Math.round((completed.length/weekly.length)*100);
+    document.getElementById("weeklyPercent").textContent=percent+"%";
+}
+
+/* INIT */
+renderCalendar();
+renderTasks();
+
+</script>
+
+</body>
+</html>
